@@ -4,217 +4,102 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ExamSession;
-use App\Models\Exam;
 use App\Models\User;
-use App\Models\CcpWeight;
 use App\Services\ResultService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use RuntimeException;
 
 class ResultController extends Controller
 {
-    /**
-     * Page PV (tableau type Excel)
-     */
- public function index(ResultService $resultService, $session1Id, $session2Id = null)
-{
-    /**
-     * ===============================
-     * 1️⃣ Sessions + Exam + Centre
-     * ===============================
-     */
-    $session1 = ExamSession::findOrFail($session1Id);
-    $session2 = $session2Id ? ExamSession::find($session2Id) : null;
-
-    $exam   = $session1->exam;
-    $centre = $exam->centre;
+    public function __construct(private ResultService $results) {}
 
     /**
-     * ===============================
-     * 2️⃣ Construction PV complet
-     * ===============================
+     * PV à l'écran (tableau des notes, moyennes, décisions, statistiques).
      */
-    $pvData = $resultService->buildPvData($session1, $session2);
-
-    /**
-     * ===============================
-     * 3️⃣ Liste candidats
-     * ===============================
-     */
-    $students   = collect($pvData)->pluck('candidate');
-    $candidates = $students; // alias
-
-    /**
-     * ===============================
-     * 4️⃣ Scores + décision par candidat
-     * ===============================
-     */
-    $scores    = collect();
-    $decisions = collect();
-
-    foreach ($pvData as $row) {
-        $candidateId = $row['candidate']->id;
-
-        // Scores par compétence
-        $scores[$candidateId] = $row['scores'] ?? [];
-
-        // Décision finale (vient de `decision`, pas finalDecision)
-        $decisions[$candidateId] = $row['decision'] ?? 'AJOURNÉ';
+    public function index(int $session1, ?int $session2 = null)
+    {
+        return view('admin.results.index', $this->pvViewData($session1, $session2));
     }
 
     /**
-     * ===============================
-     * 5️⃣ Colonnes dynamiques (2ᵉ tour)
-     * ===============================
+     * PV imprimable.
      */
-    $dynamicCols = $resultService->buildDynamicColumns($exam, $session2);
-
-    /**
-     * ===============================
-     * 6️⃣ Jury
-     * ===============================
-     */
-    $secretaire = User::where('role', 'secretaire')->first();
-    $president  = User::where('role', 'président')->first();
-
-    /**
-     * ===============================
-     * 7️⃣ Statistiques PV (version fusionnée)
-     * ===============================
-     */
-
-    $garcons = $candidates->where('gender', 'M');
-    $filles  = $candidates->where('gender', 'F');
-
-    // Fonction %
-    $percent = function ($value, $total) {
-        return $total > 0 ? round(($value / $total) * 100, 2) : 0;
-    };
-
-    // Stats garçons
-    $stats = [
-        'garcons' => [
-            'presents'     => $garcons->count(),
-            'admissibles'  => $garcons->where('is_admissible', 1)->count(),
-            'admis'        => $garcons->where('is_admis', 1)->count(),
-        ],
-        'filles' => [
-            'presents'     => $filles->count(),
-            'admissibles'  => $filles->where('is_admissible', 1)->count(),
-            'admis'        => $filles->where('is_admis', 1)->count(),
-        ],
-    ];
-
-    // Pourcentage par sexe
-    $stats['garcons']['percent'] = $percent(
-        $stats['garcons']['admis'],
-        $stats['garcons']['presents']
-    );
-
-    $stats['filles']['percent'] = $percent(
-        $stats['filles']['admis'],
-        $stats['filles']['presents']
-    );
-
-    // Stats globales
-    $totalPresents = $stats['garcons']['presents'] + $stats['filles']['presents'];
-    $totalAdmis    = $stats['garcons']['admis'] + $stats['filles']['admis'];
-
-    $stats['global'] = [
-        'presents' => $totalPresents,
-        'admis'    => $totalAdmis,
-        'percent'  => $percent($totalAdmis, $totalPresents),
-    ];
-$stats = [
-    'garcons' => [
-        'presents'    => $garcons->count(),
-        'admissibles' => $garcons->where('is_admissible', 1)->count(),
-        'admis'       => $garcons->where('is_admis', 1)->count(),
-        'percent'     => percent($stats['garcons']['admis'], $stats['garcons']['presents'])
-    ],
-
-    'filles' => [
-        'presents'    => $filles->count(),
-        'admissibles' => $filles->where('is_admissible', 1)->count(),
-        'admis'       => $filles->where('is_admis', 1)->count(),
-        'percent'     => percent($stats['filles']['admis'], $stats['filles']['presents'])
-    ],
-
-    'global' => [
-        'presents' => $totalPresents,
-        'admis'    => $totalAdmis,
-        'percent'  => percent($totalAdmis, $totalPresents)
-    ]
-];
-
-    /**
-     * ===============================
-     * 8️⃣ Coefficients (1er + 2e tour)
-     * ===============================
-     */
-    $coeffs = CcpWeight::with('competency')
-        ->where('exam_id', $exam->id)
-        ->get();
-
-    /**
-     * ===============================
-     * 9️⃣ Compétences par tour
-     * ===============================
-     */
-    $firstTourCompetencies = $exam->competencies()
-        ->where('round', 1)
-        ->orderBy('order')
-        ->get();
-
-    $secondTourCompetencies = $exam->competencies()
-        ->where('round', 2)
-        ->orderBy('order')
-        ->get();
-
-    /**
-     * ===============================
-     * 🔟 Rendu vue
-     * ===============================
-     */
-    return view('admin.results.index', compact(
-        'pvData',
-        'session1',
-        'session2',
-        'dynamicCols',
-        'secretaire',
-        'president',
-        'stats',
-        'exam',
-        'centre',
-        'coeffs',
-        'students',
-        'scores',
-        'firstTourCompetencies',
-        'secondTourCompetencies',
-        'decisions'
-    ));
-}
-
-
-    /**
-     * PV imprimable (PDF / écran)
-     */
-    public function pv(ResultService $resultService, $session1Id, $session2Id = null)
+    public function pv(int $session1, ?int $session2 = null)
     {
-        $session1 = ExamSession::findOrFail($session1Id);
-        $session2 = $session2Id ? ExamSession::find($session2Id) : null;
-
-        $pvData = $resultService->buildPvData($session1, $session2);
-
-        return view('admin.results.pv', compact('session1', 'session2', 'pvData'));
+        return view('admin.results.pv', $this->pvViewData($session1, $session2) + ['printable' => true]);
     }
 
+    /**
+     * PV au format PDF.
+     */
+    public function export(int $session1, ?int $session2 = null)
+    {
+        $data = $this->pvViewData($session1, $session2) + ['printable' => true, 'pdf' => true];
+
+        $filename = 'PV_'.$data['exam']->code.'_'.$data['session1']->academic_year.'.pdf';
+
+        return Pdf::loadView('admin.results.pv', $data)
+            ->setPaper('a4', 'landscape')
+            ->download(str_replace(['/', ' '], '-', $filename));
+    }
 
     /**
-     * Recalcul complet des résultats + enregistrement dans DB
+     * Recalcul des résultats et enregistrement en base.
      */
-    public function recalculate(ResultService $resultService, ExamSession $session1, ExamSession $session2 = null)
+    public function recalculate(int $session1, ?int $session2 = null)
     {
-        $resultService->recalculateAndSave($session1, $session2);
+        [$s1, $s2] = $this->loadSessions($session1, $session2);
 
-        return back()->with('success', 'Résultats recalculés avec succès.');
+        try {
+            $count = $this->results->recalculateAndSave($s1, $s2);
+        } catch (RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "Résultats recalculés pour $count candidat(s).");
+    }
+
+    /**
+     * @return array{0: ExamSession, 1: ?ExamSession}
+     */
+    private function loadSessions(int $session1, ?int $session2): array
+    {
+        $s1 = ExamSession::with(['exam', 'centre'])->findOrFail($session1);
+        $s2 = $session2 ? ExamSession::with(['exam', 'centre'])->findOrFail($session2) : null;
+
+        $this->authorizeCentre($s1->centre_id);
+        if ($s2) {
+            $this->authorizeCentre($s2->centre_id);
+        }
+
+        return [$s1, $s2];
+    }
+
+    private function pvViewData(int $session1, ?int $session2): array
+    {
+        [$s1, $s2] = $this->loadSessions($session1, $session2);
+
+        try {
+            $pvData = $this->results->buildPvData($s1, $s2);
+        } catch (RuntimeException $e) {
+            abort(422, $e->getMessage());
+        }
+
+        $competencies = $this->results->competencies($s1);
+
+        $secretaire = User::role('secretaire')->where('centre_id', $s1->centre_id)->first();
+
+        return [
+            'session1' => $s1,
+            'session2' => $s2,
+            'exam' => $s1->exam,
+            'centre' => $s1->centre,
+            'pvData' => $pvData,
+            'stats' => $this->results->getStats($pvData),
+            'firstTourCompetencies' => $competencies->where('round', 1)->values(),
+            'secondTourCompetencies' => $competencies->where('round', '!=', 1)->values(),
+            'passMark' => (float) ($s1->exam->min_score ?: config('decfp.default_pass_mark')),
+            'secretaire' => $secretaire,
+        ];
     }
 }

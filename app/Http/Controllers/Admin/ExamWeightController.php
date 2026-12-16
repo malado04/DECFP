@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;       // ← OBLIGATOIRE
-use App\Models\Exam;
-use App\Models\Competency;
 use App\Http\Requests\UpdateWeightRequest;
+use App\Models\Competency;
+use App\Models\Exam;
 use App\Services\ExamWeightService;
+use Illuminate\Http\Request;
 
 class ExamWeightController extends Controller
 {

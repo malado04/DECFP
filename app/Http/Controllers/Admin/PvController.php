@@ -3,24 +3,21 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\PvSignature;
-use Illuminate\Http\Request;
+use App\Models\ExamSession;
 
 class PvController extends Controller
 {
+    /**
+     * Liste des sessions accessibles, avec accès au PV de chacune.
+     */
     public function index()
     {
-        $pvs = PvSignature::with('session')->get();
-        return view('admin.pv.index', compact('pvs'));
-    }
+        $sessions = ExamSession::accessibleBy(auth()->user())
+            ->with(['exam', 'centre'])
+            ->withCount('candidates')
+            ->orderByDesc('start_date')
+            ->paginate(25);
 
-    public function create()
-    {
-        return view('admin.pv.create');
-    }
-
-    public function show(PvSignature $pv)
-    {
-        return view('admin.pv.show', compact('pv'));
+        return view('admin.pv.index', compact('sessions'));
     }
 }

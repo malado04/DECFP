@@ -10,6 +10,7 @@ class SessionDocument extends Model
         'exam_session_id',
         'title',
         'file_path',
+        'original_name',
     ];
 
     public function session()

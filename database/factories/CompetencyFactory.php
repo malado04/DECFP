@@ -17,7 +17,13 @@ class CompetencyFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'exam_id' => \App\Models\Exam::factory(),
+            'code' => strtoupper(fake()->unique()->bothify('C-###')),
+            'title' => fake()->words(3, true),
+            'max_score' => 20,
+            'coefficient' => 1,
+            'round' => 1,
+            'order' => 1,
         ];
     }
 }

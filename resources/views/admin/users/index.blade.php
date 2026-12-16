@@ -38,7 +38,7 @@
                     <td class="text-truncate" title="{{ $user->name }}">{{ $user->name }}</td>
                     <td class="text-truncate" title="{{ $user->email }}">{{ $user->email }}</td>
                     <td>
-                        <span class="badge badge-role">{{ $user->role }}</span>
+                        <span class="badge badge-role">{{ $user->getRoleNames()->join(', ') ?: $user->role }}</span>
                     </td>
                     <td>{{ $user->centre->name ?? '-' }}</td>
                     <td>

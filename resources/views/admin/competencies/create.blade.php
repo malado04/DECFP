@@ -29,7 +29,7 @@
                 <label class="form-label">Examen <span class="text-danger">*</span></label>
                 <select name="exam_id" class="form-select form-control" required>
                     <option value="">-- Sélectionner un examen --</option>
-                    @foreach(exams as $exam)
+                    @foreach($exams as $exam)
                         <option value="{{ $exam->id }}" {{ old('exam_id') == $exam->id ? 'selected' : '' }}>
                             {{ $exam->title }}
                         </option>
@@ -49,9 +49,9 @@
                 <select name="group_id" class="form-select" required>
                     <option value="">-- Sélectionner un groupe --</option>
 
-                    @foreach(groups as $group)
-                        <option value="{{ $group->id }}">
-                            {{ $group->name }}
+                    @foreach($groups as $group)
+                        <option value="{{ $group->id }}" @selected(old('group_id') == $group->id)>
+                            {{ $group->name }} ({{ $group->exam->title ?? '' }})
                         </option>
                     @endforeach
                 </select>
@@ -82,18 +82,18 @@
 
             <div class="mb-3">
                 <label class="form-label">Score maximum <span class="text-danger">*</span></label>
-                <input type="number" name="max_score" class="form-control" step="0.01" value="0" required>
+                <input type="number" name="max_score" class="form-control" step="0.01" min="0" max="20" value="{{ old('max_score', 20) }}" required>
                 @error('max_score') <span class="text-danger small">{{ $message }}</span> @enderror
             </div>
                 </div>
             </div>
             <div class="mb-3">
                 <label class="form-label">Compétence de :</label>
-                <select class="form-control" name="tour">
-                    <option value="1">Premier tour</option>
-                    <option value="2">Second tour</option>
+                <select class="form-control" name="round">
+                    <option value="1" @selected(old('round') == 1)>Premier tour</option>
+                    <option value="2" @selected(old('round') == 2)>Second tour</option>
                 </select>
-                @error('code') <span class="text-danger small">{{ $message }}</span> @enderror
+                @error('round') <span class="text-danger small">{{ $message }}</span> @enderror
             </div>
             
 

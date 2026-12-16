@@ -2,13 +2,14 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\Centre;
-use App\Models\Exam;
 use App\Models\Competency;
+use App\Models\Exam;
 use App\Models\User;
-use Spatie\Permission\Models\Role;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 
 class DatabaseSeeder extends Seeder
 {
@@ -25,7 +26,7 @@ class DatabaseSeeder extends Seeder
             'jury',
             'secretaire',
             'lecteur',
-            'etudiant'
+            'etudiant',
         ];
 
         foreach ($roles as $role) {
@@ -42,7 +43,7 @@ class DatabaseSeeder extends Seeder
                 'region' => 'Thiès',
                 'contact_email' => 'pilote@centre.sn',
                 'contact_phone' => '+221 33 000 0000',
-                'active' => true
+                'active' => true,
             ]
         );
 
@@ -53,7 +54,7 @@ class DatabaseSeeder extends Seeder
                 'region' => 'Thiès',
                 'contact_email' => 'pilotedk@centre.sn',
                 'contact_phone' => '+221 33 300 0000',
-                'active' => true
+                'active' => true,
             ]
         );
 
@@ -65,85 +66,98 @@ class DatabaseSeeder extends Seeder
             [
                 'title' => 'DAP - Électricien',
                 'description' => 'Diplôme d’aptitude professionnelle - Électricien',
-                'min_score' => 50
+                'min_score' => 10,
             ]
         );
 
         Competency::firstOrCreate([
             'exam_id' => $exam->id,
             'title' => 'Installation domestique',
-            'max_score' => 50
+            'max_score' => 50,
         ]);
 
         Competency::firstOrCreate([
             'exam_id' => $exam->id,
             'title' => 'Sécurité et réglementation',
-            'max_score' => 25
+            'max_score' => 25,
         ]);
 
         Competency::firstOrCreate([
             'exam_id' => $exam->id,
             'title' => 'Lecture de plans',
-            'max_score' => 25
+            'max_score' => 25,
         ]);
 
         // -----------------------------
-        // 4️⃣ Utilisateurs exemple
+        // 4️⃣ Utilisateurs exemple (jamais en production)
+        // -----------------------------
+        if (app()->isProduction()) {
+            $this->command?->warn('Production : aucun compte de démonstration créé. Créez le super-admin avec php artisan tinker.');
+            $this->call([RolesAndPermissionsSeeder::class]);
+
+            return;
+        }
+
+        $plain = env('SEED_DEFAULT_PASSWORD') ?: Str::password(16);
+        $password = Hash::make($plain);
+        $this->command?->warn("Mot de passe des comptes de démonstration : $plain");
+
+        // -----------------------------
         // -----------------------------
         $users = [
             [
                 'name' => 'Super Admin',
                 'email' => 'superadmin@maladho.com',
-                'password' => Hash::make('password'),
-                'role' => 'super-admin'
+                'password' => $password,
+                'role' => 'super-admin',
             ],
             [
                 'name' => 'Ministère',
                 'email' => 'ministere@maladho.com',
-                'password' => Hash::make('password'),
-                'role' => 'ministere'
+                'password' => $password,
+                'role' => 'ministere',
             ],
             [
                 'name' => 'Admin Centre',
                 'email' => 'centreadmin@maladho.com',
-                'password' => Hash::make('password'),
+                'password' => $password,
                 'centre_id' => $centre->id,
-                'role' => 'centre-admin'
+                'role' => 'centre-admin',
             ],
             [
                 'name' => 'Admin Centr 2',
                 'email' => 'centreadmin2@maladho.com',
-                'password' => Hash::make('password'),
+                'password' => $password,
                 'centre_id' => $centre2->id,
-                'role' => 'centre-admin'
+                'role' => 'centre-admin',
             ],
             [
                 'name' => 'Jury',
                 'email' => 'jury@maladho.com',
-                'password' => Hash::make('password'),
+                'password' => $password,
                 'centre_id' => $centre->id,
-                'role' => 'jury'
+                'role' => 'jury',
             ],
             [
                 'name' => 'Secrétaire',
                 'email' => 'secretaire@maladho.com',
-                'password' => Hash::make('password'),
+                'password' => $password,
                 'centre_id' => $centre->id,
-                'role' => 'secretaire'
+                'role' => 'secretaire',
             ],
             [
                 'name' => 'Lecteur',
                 'email' => 'lecteur@maladho.com',
-                'password' => Hash::make('password'),
+                'password' => $password,
                 'centre_id' => $centre->id,
-                'role' => 'lecteur'
+                'role' => 'lecteur',
             ],
         ];
 
         foreach ($users as $data) {
             $user = User::firstOrCreate(
                 ['email' => $data['email']],
-                $data
+                $data + ['status' => 'active']
             );
             $user->assignRole($data['role']);
         }
@@ -155,7 +169,7 @@ class DatabaseSeeder extends Seeder
             // CompetencySeeder::class,
             // CandidateSeeder::class,
             // ExamsAndCandidateSeeder::class,
-            GroupSeeder::class
+            GroupSeeder::class,
         ]);
     }
 }

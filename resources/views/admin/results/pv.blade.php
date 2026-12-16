@@ -1,60 +1,29 @@
-<table class="table table-bordered">
-    <thead class="bg-success text-white text-center">
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>PV – {{ $exam->title }}</title>
+    @include('admin.results._pv_styles')
+    <style>
+        body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 11px; }
+        @media print { .no-print { display: none; } }
+    </style>
+</head>
+<body>
+    @empty($pdf)
+        <p class="no-print"><button onclick="window.print()">Imprimer</button></p>
+    @endempty
+
+    @include('admin.results._pv_header')
+    @include('admin.results._pv_table')
+
+    <table class="pv-signatures">
         <tr>
-            <th rowspan="2">Candidat</th>
-            <th colspan="7">1er Tour</th>
-            <th colspan="7">2e Tour</th>
-            <th rowspan="2">Total Général</th>
-            <th rowspan="2">Mention</th>
-            <th rowspan="2">Décision</th>
+            <td>Le Secrétaire<br><br><br>{{ $secretaire->name ?? '' }}</td>
+            <td>Le Président du jury<br><br><br></td>
         </tr>
-        <tr>
-            <th>Techni Expression</th>
-            <th>OTGMM</th>
-            <th>Procédure</th>
-            <th>Norm-Qualit</th>
-            <th>Droit Transport</th>
-            <th>Total</th>
-            <th>Moyenne</th>
+    </table>
 
-            <th>GEJ</th>
-            <th>Informatique</th>
-            <th>Stage</th>
-            <th>Total</th>
-            <th>Moyenne</th>
-            <th>Autres</th>
-            <th>...</th>
-        </tr>
-    </thead>
-    <tbody class="text-center">
-        @foreach($pvData as $res)
-            <tr>
-                <td>{{ $res['candidate']->full_name }}</td>
-
-                {{-- 1er tour --}}
-                @foreach($res['session1'] as $val)
-                    <td>{{ is_array($val) ? implode(', ', $val) : $val }}</td>
-                @endforeach
-
-                {{-- 2e tour --}}
-                @foreach($res['session2'] as $val)
-                    <td>{{ is_array($val) ? implode(', ', $val) : $val }}</td>
-                @endforeach
-
-                <td>{{ $res['total_general'] }}</td>
-                <td>{{ $res['mention'] }}</td>
-                <td>{{ $res['decision'] }}</td>
-            </tr>
-        @endforeach
-    </tbody>
-</table>
-<div class="row mt-5">
-    <div class="col text-center">
-        Le Secrétaire<br><br><br>
-        {{ $secretaire->name ?? '---' }}
-    </div>
-    <div class="col text-center">
-        Le Président du jury<br><br><br>
-        {{ $president->name ?? '---' }}
-    </div>
-</div>
+    <p style="font-size: 9px; margin-top: 20px;">Édité le {{ now()->format('d/m/Y à H:i') }}</p>
+</body>
+</html>

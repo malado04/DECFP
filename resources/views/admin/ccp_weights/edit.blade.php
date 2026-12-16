@@ -27,7 +27,7 @@
 
     <div class="card-body">
 
-        <form method="POST" action="{{ route('ccp.weights.update', $exam->id) }}">
+        <form method="POST" action="{{ route('admin.ccp.weights.update', $exam->id) }}">
             @csrf
 
             <table class="table table-bordered">

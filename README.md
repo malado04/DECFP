@@ -19,7 +19,7 @@ DEC/DECFP provides a centralized platform for managing the different stages of a
 * User and role management
 * Audit and activity tracking
 * Role-based dashboards
-* PDF and Excel exports
+* PDF and Excel exports (PV in PDF via dompdf, candidates import/export via Laravel Excel)
 
 The application is designed for organizations involved in the administration and supervision of professional examinations.
 
@@ -248,73 +248,47 @@ resources/
 
 ## 🔐 Security
 
-The application implements or is designed to implement:
+* Every `/admin` route group is protected server-side by role (Spatie `role:` middleware, declared in `bootstrap/app.php`).
+* Data is partitioned by centre: a centre administrator, secretary or jury only reaches its own centre; a regional administrator reaches the centres of its region; `super-admin` and `ministere` see everything (Gate `access-centre`, `User::accessibleCentreIds()`).
+* Only `super-admin` manages users; only `ministere` (and `super-admin`) can unlock a validated score.
+* Uploaded documents are type-checked (PDF, images, Word, Excel, 5 MB max.), stored on the private `local` disk and served through an authorised download route.
+* Passwords: 12 characters minimum with upper/lower case and digits; no public self-registration; inactive accounts cannot log in; login is rate limited.
+* Audit log: creations, updates and deletions of centres, exams, sessions, candidates, scores, results and users are recorded automatically (user, IP, user agent, old/new values) and visible in *Journal d'audit*.
+* Examination data uses soft deletes; sessions, exams, centres and candidates with scores cannot be deleted.
 
-* Authentication
-* Role-based authorization
-* Permission management
-* Password hashing
-* CSRF protection
-* Server-side validation
-* Foreign key constraints
-* Controlled access to examination data
-* Audit logging for sensitive operations
+## 🧮 Result calculation rules
+
+Defined in `app/Services/ResultService.php` and configurable in `config/decfp.php` (to be validated by the DECFP):
+
+* scores and averages are out of 20; the pass mark is the exam's `min_score` (default 10/20);
+* a competency's weight is its CCP weighting when one is set for the exam, otherwise its coefficient;
+* when a competency is scored in two sessions (normal + resit / 2nd round), the best score is kept (`DECFP_SECOND_SESSION_RULE=replace` keeps the second session's score instead);
+* an absent candidate gets 0 for that test; a missing score makes the result `INCOMPLET`;
+* `ADMIS` when the general average reaches the pass mark, otherwise `AJOURNÉ`; `ADMISSIBLE` when the 1st-round average reaches it; a mention is given to successful candidates only;
+* results can only be saved once every score of the session(s) has been validated by the jury.
 
 ## 💻 Installation
-
-Clone the repository:
 
 ```bash
 git clone https://github.com/malado04/decfp.git
 cd decfp
-```
-
-Install PHP dependencies:
-
-```bash
 composer install
-```
-
-Create the environment configuration:
-
-```bash
 cp .env.example .env
 php artisan key:generate
-```
-
-Configure your database in `.env`.
-
-Run migrations:
-
-```bash
 php artisan migrate
-```
-
-Start the development server:
-
-```bash
+php artisan db:seed   # roles, sample centres and demo accounts (not in production)
 php artisan serve
 ```
 
-The application will then be available locally.
+`db:seed` prints the demo accounts' password (or uses `SEED_DEFAULT_PASSWORD` from `.env`). In production it only creates roles and permissions: create the first super-admin with `php artisan tinker`.
 
 ## 🧪 Testing
-
-Run the Laravel test suite with:
 
 ```bash
 php artisan test
 ```
 
-Tests should cover critical areas such as:
-
-* Authentication
-* Authorization
-* Candidate management
-* Score management
-* Result calculation
-* Role-based access
-* Data validation
+The suite (SQLite in memory) covers authentication, role-based access and centre partitioning, score entry and validation, result calculation rules, PV/PDF/Excel generation, document uploads and code generation. It runs on every pull request through GitHub Actions (`.github/workflows/tests.yml`).
 
 ## 📊 Project Status
 

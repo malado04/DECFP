@@ -2,22 +2,20 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\CCPWeight;
-use App\Models\Exam;
-use App\Models\competencies;
-use App\Models\ExamSession;
-use App\Models\Candidate;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Exam extends Model
 {
-    use HasFactory;
+    use Auditable, HasFactory, SoftDeletes;
 
-    protected $fillable = ['code','title','description','min_score','meta'];
+    protected $fillable = ['code', 'title', 'description', 'min_score', 'meta'];
 
     protected $casts = [
         'meta' => 'array',
+        'min_score' => 'decimal:2',
     ];
 
     public function competencies()
@@ -39,10 +37,9 @@ class Exam extends Model
     {
         return $this->hasMany(CcpWeight::class, 'exam_id');
     }
-    
+
     public function competenciesWithWeights()
     {
         return $this->competencies()->with('ccpWeight');
     }
-
 }

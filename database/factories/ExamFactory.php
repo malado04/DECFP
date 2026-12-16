@@ -17,7 +17,10 @@ class ExamFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'code' => strtoupper(fake()->unique()->bothify('EXAM-####')),
+            'title' => 'DAP '.fake()->jobTitle(),
+            'description' => fake()->sentence(),
+            'min_score' => 10,
         ];
     }
 }

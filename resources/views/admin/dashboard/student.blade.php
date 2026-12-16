@@ -89,14 +89,15 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach($candidates as $candidate)
+                        @foreach($candidates as $i => $candidate)
+                            @php $result = $candidate->results->firstWhere('exam_session_id', $candidate->exam_session_id); @endphp
                             <tr>
                                 <td>{{ $candidate->examSession->name ?? '-' }}</td>
-                                <td>{{ $candidate->exam->name ?? '-' }}</td>
-                                <td class="fw-bold">{{ $candidate->calculateFinalAverage($candidate->exam_session_id) ?? '—' }}</td>
+                                <td>{{ $candidate->examSession->exam->title ?? '-' }}</td>
+                                <td class="fw-bold">{{ $result?->total_score ?? '—' }}</td>
                                 <td>
-                                    <span class="badge {{ $candidate->status === 'admis' ? 'bg-success' : 'bg-danger' }}">
-                                        {{ strtoupper($candidate->status) }}
+                                    <span class="badge {{ $result?->decision === 'ADMIS' ? 'bg-success' : ($result ? 'bg-danger' : 'bg-secondary') }}">
+                                        {{ $result?->decision ?? 'EN ATTENTE' }}
                                     </span>
                                 </td>
                             </tr>

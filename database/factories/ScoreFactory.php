@@ -17,7 +17,11 @@ class ScoreFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'exam_session_id' => \App\Models\ExamSession::factory(),
+            'candidate_id' => \App\Models\Candidate::factory(),
+            'competency_id' => \App\Models\Competency::factory(),
+            'score' => fake()->randomFloat(2, 0, 20),
+            'status' => 'present',
         ];
     }
 }

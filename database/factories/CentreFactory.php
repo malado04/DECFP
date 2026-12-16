@@ -17,7 +17,11 @@ class CentreFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'code' => strtoupper(fake()->unique()->bothify('CT-###??')),
+            'name' => 'Centre '.fake()->city(),
+            'region' => fake()->randomElement(['Dakar', 'Thiès', 'Saint Louis']),
+            'contact_email' => fake()->safeEmail(),
+            'active' => true,
         ];
     }
 }

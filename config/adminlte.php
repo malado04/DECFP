@@ -123,7 +123,7 @@ return [
         'text' => 'Mon profil',
         'url' => 'profile',
         'icon' => 'fas fa-fw fa-user',
-        'role' => ['super-admin','ministere','regional-admin','centre-admin','jury','etudiant'],
+        'role' => ['super-admin','ministere','regional-admin','centre-admin','secretaire','jury','lecteur','etudiant'],
     ],
 
     // =======================
@@ -140,7 +140,7 @@ return [
         'text' => 'Dashboard Jury',
         'url' => 'admin/dashboard/jury',
         'icon' => 'fas fa-fw fa-clipboard-check',
-        'role' => ['jury','super-admin'],
+        'role' => ['jury','lecteur','super-admin'],
     ],
     [
         'text' => 'Dashboard Ministère',
@@ -152,7 +152,13 @@ return [
         'text' => 'Dashboard Centre',
         'url' => 'admin/dashboard/centre',
         'icon' => 'fas fa-fw fa-school',
-        'role' => ['centre-admin'],
+        'role' => ['centre-admin','secretaire'],
+    ],
+    [
+        'text' => 'Dashboard Région',
+        'url' => 'admin/dashboard/region',
+        'icon' => 'fas fa-fw fa-map',
+        'role' => ['regional-admin'],
     ],
 
     // =======================
@@ -268,7 +274,7 @@ return [
                 'icon' => 'fas fa-fw fa-folder-open',
             ],
         ],
-        'role' => ['super-admin','centre-admin','ministere'],
+        'role' => ['super-admin','ministere','regional-admin','centre-admin','secretaire'],
     ],
 
     // =======================
@@ -285,7 +291,7 @@ return [
                 'text' => 'Feuilles de notes',
                 'url'  => 'admin/scores',
                 'icon' => 'fas fa-fw fa-pen',
-                'role' => ['jury','super-admin'],
+                'role' => ['jury','centre-admin','super-admin'],
             ],
             [
                 'text' => 'Résultats',
@@ -298,7 +304,7 @@ return [
                 'icon' => 'fas fa-fw fa-file-alt',
             ],
         ],
-        'role' => ['jury','ministere','regional-admin','super-admin'],
+        'role' => ['jury','lecteur','centre-admin','ministere','regional-admin','super-admin'],
     ],
 
     // =======================
@@ -308,21 +314,10 @@ return [
         'role' => ['etudiant','super-admin']
     ],
     [
-        'text' => 'Espace étudiant',
+        'text' => 'Mes résultats',
+        'url'  => 'admin/dashboard/student',
         'icon' => 'fas fa-fw fa-graduation-cap',
-        'role' => ['etudiant','super-admin'],
-        'submenu' => [
-            [
-                'text' => 'Mes résultats',
-                'url'  => 'etudiant/resultats',
-                'icon' => 'fas fa-fw fa-chart-bar',
-            ],
-            [
-                'text' => 'Mes documents',
-                'url'  => 'etudiant/documents',
-                'icon' => 'fas fa-fw fa-file',
-            ],
-        ],
+        'role' => ['etudiant'],
     ],
 
     // =======================
@@ -347,12 +342,6 @@ return [
         'text' => 'Journal d’audit',
         'url'  => 'admin/audit',
         'icon' => 'fas fa-fw fa-history',
-        'role' => ['super-admin','ministere'],
-    ],
-    [
-        'text' => 'Notifications',
-        'url'  => 'admin/notifications',
-        'icon' => 'fas fa-fw fa-bell',
         'role' => ['super-admin','ministere'],
     ],
 ],
