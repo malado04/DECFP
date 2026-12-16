@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Decfp;
 
+use App\Models\Candidate;
 use App\Models\Centre;
 use App\Models\ExamSession;
 use App\Models\Score;
@@ -110,7 +111,7 @@ class PagesTest extends DecfpTestCase
             ])->assertSessionHasNoErrors();
         }
 
-        $numbers = \App\Models\Candidate::whereIn('last_name', ['Ndiaye', 'Fall'])->orderBy('id')->pluck('registration_number');
+        $numbers = Candidate::whereIn('last_name', ['Ndiaye', 'Fall'])->orderBy('id')->pluck('registration_number');
         $this->assertStringEndsWith('-001', $numbers[0]);
         $this->assertStringEndsWith('-002', $numbers[1]);
     }

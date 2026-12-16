@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Candidate;
+use App\Models\CcpWeight;
 use App\Models\Centre;
 use App\Models\ExamSession;
 use App\Models\Score;
@@ -71,7 +72,7 @@ class DashboardController extends Controller
         /** ---------------------------------------------------------
          *  🧠 6. Analyse CCP (difficulté, moyenne, poids)
          * --------------------------------------------------------*/
-        $ccpAnalysis = \App\Models\CcpWeight::with('competency')
+        $ccpAnalysis = CcpWeight::with('competency')
             ->leftJoin('scores', 'scores.competency_id', '=', 'ccp_weights.competency_id')
             ->select(
                 'ccp_weights.competency_id',

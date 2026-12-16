@@ -2,10 +2,14 @@
 
 namespace Database\Factories;
 
+use App\Models\Candidate;
+use App\Models\Competency;
+use App\Models\ExamSession;
+use App\Models\Score;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Score>
+ * @extends Factory<Score>
  */
 class ScoreFactory extends Factory
 {
@@ -17,9 +21,9 @@ class ScoreFactory extends Factory
     public function definition(): array
     {
         return [
-            'exam_session_id' => \App\Models\ExamSession::factory(),
-            'candidate_id' => \App\Models\Candidate::factory(),
-            'competency_id' => \App\Models\Competency::factory(),
+            'exam_session_id' => ExamSession::factory(),
+            'candidate_id' => Candidate::factory(),
+            'competency_id' => Competency::factory(),
             'score' => fake()->randomFloat(2, 0, 20),
             'status' => 'present',
         ];

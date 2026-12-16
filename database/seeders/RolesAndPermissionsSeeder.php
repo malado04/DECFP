@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class RolesAndPermissionsSeeder extends Seeder
 {
@@ -43,7 +44,7 @@ class RolesAndPermissionsSeeder extends Seeder
         Role::where('name', 'etudiant')->first()->givePermissionTo(['view results']);
 
         // Les comptes de démonstration sont créés par DatabaseSeeder (hors production).
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
         $this->command?->info('Rôles et permissions créés.');
     }
