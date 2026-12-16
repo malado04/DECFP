@@ -93,7 +93,7 @@
                                        data-candidate="{{ $candidate->id }}"
                                        data-competency="{{ $competency->id }}"
                                        data-session="{{ $exam_session->id }}"
-                                        @if($score && $score->validated_at) readonly @else required @endif>
+                                        @if($score && $score->validated_at) readonly @endif>
                                 {{-- Statut */}
                                 <select class="form-select form-select-sm mt-1 status-input"
                                         name="scores[{{ $candidate->id }}][{{ $competency->id }}][status]"
@@ -103,7 +103,6 @@
                                         @if($score && $score->validated_at) disabled @endif >
                                     <option value="present"  @selected(optional($score)->status == 'present')>Présent</option>
                                     <option value="absent"   @selected(optional($score)->status == 'absent')>Absent</option>
-                                    <option value="ajourne"  @selected(optional($score)->status == 'ajourne')>Ajourné</option>
                                 </select>
 
                                 {{-- Score pondéré --}}
@@ -133,14 +132,14 @@
 
                         {{-- MOYENNE --}}
                         @php
-                            $avg = $candidate->calculateFinalAverage($exam_session->id);
-                            $status = $candidate->getStatusForSession($exam_session->id);
+                            $row = $results[$candidate->id] ?? null;
+                            $status = $row['decision'] ?? '—';
                         @endphp
 
-                        <td class="fw-bold">{{ $avg }}</td>
+                        <td class="fw-bold">{{ $row ? number_format($row['moyenne_generale'], 2, ',', ' ') : '—' }}</td>
 
                         <td class="fw-bold
-                            {{ $status == 'ADMIS' ? 'text-success' : 'text-danger' }}">
+                            {{ $status == 'ADMIS' ? 'text-success' : ($status == 'INCOMPLET' ? 'text-muted' : 'text-danger') }}">
                             {{ $status }}
                         </td>
 
@@ -204,7 +203,7 @@ $(function() {
             `);
         })
         .fail(function(xhr) {
-            alert("Erreur : impossible de valider le score");
+            alert((xhr.responseJSON && xhr.responseJSON.message) || "Erreur : impossible de valider le score");
             console.error(xhr.responseText);
         });
     });

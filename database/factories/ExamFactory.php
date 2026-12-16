@@ -2,10 +2,11 @@
 
 namespace Database\Factories;
 
+use App\Models\Exam;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Exam>
+ * @extends Factory<Exam>
  */
 class ExamFactory extends Factory
 {
@@ -17,7 +18,10 @@ class ExamFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'code' => strtoupper(fake()->unique()->bothify('EXAM-####')),
+            'title' => 'DAP '.fake()->jobTitle(),
+            'description' => fake()->sentence(),
+            'min_score' => 10,
         ];
     }
 }

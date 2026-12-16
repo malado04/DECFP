@@ -29,7 +29,7 @@
             <div class="mb-3">
                 <label class="form-label">Examen <span class="text-danger">*</span></label>
                 <select name="exam_id" class="form-select form-control" required>
-                    @foreach(\App\Models\Exam::all() as $exam)
+                    @foreach($exams as $exam)
                         <option value="{{ $exam->id }}" {{ old('exam_id', $competency->exam_id) == $exam->id ? 'selected' : '' }}>
                             {{ $exam->title }}
                         </option>
@@ -46,8 +46,21 @@
 
             <div class="mb-3">
                 <label class="form-label">Groupe</label>
-                <input type="text" name="group" class="form-control" value="{{ old('group', $competency->group) }}">
-                @error('group') <span class="text-danger small">{{ $message }}</span> @enderror
+                <select name="group_id" class="form-control">
+                    <option value="">-- Aucun --</option>
+                    @foreach($groups as $group)
+                        <option value="{{ $group->id }}" @selected(old('group_id', $competency->group_id) == $group->id)>{{ $group->name }} ({{ $group->exam->title ?? '' }})</option>
+                    @endforeach
+                </select>
+                @error('group_id') <span class="text-danger small">{{ $message }}</span> @enderror
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Tour</label>
+                <select name="round" class="form-control">
+                    <option value="1" @selected(old('round', $competency->round) == 1)>Premier tour</option>
+                    <option value="2" @selected(old('round', $competency->round) == 2)>Second tour</option>
+                </select>
             </div>
 
             <div class="mb-3">

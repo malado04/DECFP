@@ -27,33 +27,17 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
         $request->session()->regenerate();
 
-        $user = auth()->user();
+        $user = $request->user();
 
-        switch ($user->role) {
+        if ($user->status === 'inactive') {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
 
-            case 'super-admin':
-                return redirect()->route('admin.dashboard.admin');
-
-            case 'ministere':
-                return redirect()->route('admin.dashboard.ministere');
-
-            case 'regional-admin':
-                return redirect()->route('admin.dashboard.region');
-
-            case 'centre-admin':
-                return redirect()->route('admin.dashboard.centre');
-
-            case 'jury':
-                return redirect()->route('admin.dashboard.jury');
-
-            case 'etudiant':
-                return redirect()->route('admin.dashboard.student');
-                default:
-                return redirect()->route('admin.dashboard.student');
+            return redirect()->route('login')->withErrors(['email' => 'Ce compte est désactivé.']);
         }
 
+        return redirect()->intended(route($user->dashboardRoute(), absolute: false));
     }
-
 
     /**
      * Destroy an authenticated session.

@@ -3,68 +3,94 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Candidate;
 use App\Models\CandidateDocument;
+use App\Models\ExamSession;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class CandidateDocumentController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $documents = CandidateDocument::all();
+        $documents = CandidateDocument::whereHas('candidate', fn ($q) => $q->accessibleBy($request->user()))
+            ->with('candidate.centre')
+            ->latest()
+            ->paginate(50);
+
         return view('admin.candidate_documents.index', compact('documents'));
     }
 
-    public function create()
+    public function indexForSession(ExamSession $exam_session)
     {
-        return view('admin.candidate_documents.create');
+        $this->authorizeCentre($exam_session->centre_id);
+
+        $documents = CandidateDocument::whereHas('candidate', fn ($q) => $q->where('exam_session_id', $exam_session->id))
+            ->with('candidate.centre')
+            ->latest()
+            ->paginate(50);
+
+        return view('admin.candidate_documents.index', compact('documents'));
+    }
+
+    public function create(Request $request)
+    {
+        $candidates = Candidate::accessibleBy($request->user())->orderBy('last_name')->get();
+
+        return view('admin.candidate_documents.create', compact('candidates'));
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'candidate_id'=>'required|exists:candidates,id',
-            'type'=>'required|string',
-            'file_path'=>'required|string',
+            'candidate_id' => 'required|exists:candidates,id',
+            'type' => 'required|string|max:100',
+            'file' => 'required|file|max:5120|mimes:'.SessionDocumentController::ALLOWED_MIMES,
         ]);
 
-        CandidateDocument::create($data);
-        return redirect()->route('admin.candidate_documents.index')->with('success','Document créé');
+        $candidate = Candidate::findOrFail($data['candidate_id']);
+        $this->authorizeCentre($candidate->centre_id);
+
+        $file = $request->file('file');
+
+        CandidateDocument::create([
+            'candidate_id' => $candidate->id,
+            'code' => 'DOC-'.strtoupper(Str::random(8)),
+            'type' => $data['type'],
+            'file_path' => $file->store('documents/candidates/'.$candidate->id, 'local'),
+            'original_name' => $file->getClientOriginalName(),
+        ]);
+
+        return redirect()->route('admin.candidate_documents.index')->with('success', 'Document ajouté.');
     }
 
     public function show(CandidateDocument $candidate_document)
     {
+        $this->authorizeCentre($candidate_document->candidate?->centre_id);
+
         return view('admin.candidate_documents.show', compact('candidate_document'));
     }
 
-    public function edit(CandidateDocument $candidate_document)
+    public function download(CandidateDocument $candidate_document)
     {
-        return view('admin.candidate_documents.edit', compact('candidate_document'));
-    }
+        $this->authorizeCentre($candidate_document->candidate?->centre_id);
 
-    public function update(Request $request, CandidateDocument $candidate_document)
-    {
-        $data = $request->validate([
-            'candidate_id'=>'required|exists:candidates,id',
-            'type'=>'required|string',
-            'file_path'=>'required|string',
-        ]);
+        abort_unless(Storage::disk('local')->exists($candidate_document->file_path), 404);
 
-        $candidate_document->update($data);
-        return redirect()->route('admin.candidate_documents.index')->with('success','Document mis à jour');
+        return Storage::disk('local')->download(
+            $candidate_document->file_path,
+            $candidate_document->original_name ?? basename($candidate_document->file_path)
+        );
     }
 
     public function destroy(CandidateDocument $candidate_document)
     {
+        $this->authorizeCentre($candidate_document->candidate?->centre_id);
+
+        Storage::disk('local')->delete($candidate_document->file_path);
         $candidate_document->delete();
-        return redirect()->route('admin.candidate_documents.index')->with('success','Document supprimé');
-    }
 
-    public function indexForSession($session)
-    {
-        $documents = CandidateDocument::whereHas('candidate', function($q) use($session){
-            $q->where('exam_session_id', $session->id);
-        })->get();
-
-        return view('admin.candidate_documents.index', compact('documents'));
+        return redirect()->route('admin.candidate_documents.index')->with('success', 'Document supprimé.');
     }
 }

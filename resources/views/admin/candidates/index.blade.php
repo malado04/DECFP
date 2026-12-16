@@ -66,6 +66,7 @@
         </table>
 
         <div class="mt-3">
+            {{ $candidates->links() }}
         </div>
     </div>
 </div>
@@ -79,8 +80,7 @@
 $(document).ready(function() {
     $('#candidatesTable').DataTable({
         language: { url: '//cdn.datatables.net/plug-ins/1.13.5/i18n/fr-FR.json' },
-        pageLength: 10,
-        lengthMenu: [5,10,25,50],
+        paging: false, info: false,
         columnDefs: [ { orderable: false, targets: [6,7] } ]
     });
 });

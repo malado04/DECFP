@@ -162,7 +162,7 @@
                                 <td>{{ $doc->candidate->full_name }}</td>
                                 <td>{{ $doc->filename }}</td>
                                 <td>{{ $doc->type }}</td>
-                                <td><a href="{{ asset('storage/'.$doc->path) }}" class="btn btn-sm btn-success" target="_blank">Télécharger</a></td>
+                                <td><a href="{{ route('admin.documents.download', $doc) }}" class="btn btn-sm btn-success">Télécharger</a></td>
                             </tr>
                             @endforeach
                         </tbody>

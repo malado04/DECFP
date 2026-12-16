@@ -2,33 +2,32 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
+use App\Models\Concerns\BelongsToCentre;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ExamSession extends Model
 {
-    use HasFactory;
+    use Auditable, BelongsToCentre, HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'academic_year', 
-        'exam_id', 
-        'centre_id', 
-        'name', 
-        'start_date', 
-        'end_date', 
-        'type', 
-        'settings'
+        'academic_year',
+        'exam_id',
+        'centre_id',
+        'name',
+        'start_date',
+        'end_date',
+        'type',
+        'settings',
     ];
 
     protected $casts = [
         'settings' => 'array',
-        'start_date' => 'datetime',
-        'end_date' => 'datetime'
+        'start_date' => 'date',
+        'end_date' => 'date',
     ];
-    public function allScores()
-    {
-        return $this->hasManyThrough(Score::class, Candidate::class, 'exam_session_id', 'candidate_id', 'id', 'id');
-    }
 
     // 🔗 Relation correcte avec les candidats
     public function candidates()
@@ -65,28 +64,12 @@ class ExamSession extends Model
     {
         return $this->hasMany(PvSignature::class);
     }
-      /**
+
+    /**
      * Relation : une session possède plusieurs documents
      */
     public function documents()
     {
         return $this->hasMany(SessionDocument::class, 'exam_session_id');
     }
-
-    public function scopeForUser($query, $user)
-    {
-        if ($user->hasRole('super-admin') || $user->hasRole('ministere')) {
-            return $query;
-        }
-
-        if ($user->hasRole('centre-admin')) {
-            return $query->whereHas('sessions', function ($q) use ($user) {
-                $q->where('centre_id', $user->centre_id);
-            });
-        }
-
-        return $query->whereRaw('1 = 0');
-    }
-
-
 }

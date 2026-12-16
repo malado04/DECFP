@@ -1,5 +1,14 @@
 <?php
 
+use App\AdminLTE\Filters\RoleFilter;
+use JeroenNoten\LaravelAdminLte\Menu\Filters\ActiveFilter;
+use JeroenNoten\LaravelAdminLte\Menu\Filters\ClassesFilter;
+use JeroenNoten\LaravelAdminLte\Menu\Filters\DataFilter;
+use JeroenNoten\LaravelAdminLte\Menu\Filters\GateFilter;
+use JeroenNoten\LaravelAdminLte\Menu\Filters\HrefFilter;
+use JeroenNoten\LaravelAdminLte\Menu\Filters\LangFilter;
+use JeroenNoten\LaravelAdminLte\Menu\Filters\SearchFilter;
+
 return [
 
     'title' => 'MEFPT',
@@ -106,268 +115,255 @@ return [
     'laravel_css_path' => 'css/app.css',
     'laravel_js_path' => 'js/app.js',
 
-'menu' => [
+    'menu' => [
 
-    // TOP NAVBAR
-    ['type' => 'navbar-search', 'text' => 'search', 'topnav_right' => true],
-    ['type' => 'fullscreen-widget', 'topnav_right' => true],
+        // TOP NAVBAR
+        ['type' => 'navbar-search', 'text' => 'search', 'topnav_right' => true],
+        ['type' => 'fullscreen-widget', 'topnav_right' => true],
 
-    // SIDEBAR SEARCH
-    ['type' => 'sidebar-menu-search', 'text' => 'search'],
+        // SIDEBAR SEARCH
+        ['type' => 'sidebar-menu-search', 'text' => 'search'],
 
-    // =======================
-    // MON COMPTE
-    // =======================
-    ['header' => 'MON COMPTE'],
-    [
-        'text' => 'Mon profil',
-        'url' => 'profile',
-        'icon' => 'fas fa-fw fa-user',
-        'role' => ['super-admin','ministere','regional-admin','centre-admin','jury','etudiant'],
-    ],
+        // =======================
+        // MON COMPTE
+        // =======================
+        ['header' => 'MON COMPTE'],
+        [
+            'text' => 'Mon profil',
+            'url' => 'profile',
+            'icon' => 'fas fa-fw fa-user',
+            'role' => ['super-admin', 'ministere', 'regional-admin', 'centre-admin', 'secretaire', 'jury', 'lecteur', 'etudiant'],
+        ],
 
-    // =======================
-    // TABLEAU DE BORD
-    // =======================
-    ['header' => 'TABLEAU DE BORD'],
-    [
-        'text' => 'Dashboard Admin',
-        'url' => 'admin/dashboard/admin',
-        'icon' => 'fas fa-fw fa-tachometer-alt',
-        'role' => ['super-admin'],
-    ],
-    [
-        'text' => 'Dashboard Jury',
-        'url' => 'admin/dashboard/jury',
-        'icon' => 'fas fa-fw fa-clipboard-check',
-        'role' => ['jury','super-admin'],
-    ],
-    [
-        'text' => 'Dashboard Ministère',
-        'url' => 'admin/dashboard/ministere',
-        'icon' => 'fas fa-fw fa-landmark',
-        'role' => ['ministere','super-admin'],
-    ],
-    [
-        'text' => 'Dashboard Centre',
-        'url' => 'admin/dashboard/centre',
-        'icon' => 'fas fa-fw fa-school',
-        'role' => ['centre-admin'],
-    ],
+        // =======================
+        // TABLEAU DE BORD
+        // =======================
+        ['header' => 'TABLEAU DE BORD'],
+        [
+            'text' => 'Dashboard Admin',
+            'url' => 'admin/dashboard/admin',
+            'icon' => 'fas fa-fw fa-tachometer-alt',
+            'role' => ['super-admin'],
+        ],
+        [
+            'text' => 'Dashboard Jury',
+            'url' => 'admin/dashboard/jury',
+            'icon' => 'fas fa-fw fa-clipboard-check',
+            'role' => ['jury', 'lecteur', 'super-admin'],
+        ],
+        [
+            'text' => 'Dashboard Ministère',
+            'url' => 'admin/dashboard/ministere',
+            'icon' => 'fas fa-fw fa-landmark',
+            'role' => ['ministere', 'super-admin'],
+        ],
+        [
+            'text' => 'Dashboard Centre',
+            'url' => 'admin/dashboard/centre',
+            'icon' => 'fas fa-fw fa-school',
+            'role' => ['centre-admin', 'secretaire'],
+        ],
+        [
+            'text' => 'Dashboard Région',
+            'url' => 'admin/dashboard/region',
+            'icon' => 'fas fa-fw fa-map',
+            'role' => ['regional-admin'],
+        ],
 
-    // =======================
-    // GESTION DES CENTRES
-    // =======================
-    ['header' => 'GESTION DES CENTRES',
-        'role' => ['ministere','regional-admin']
-    ],
-    [
-        'text' => 'Centres d’examen',
-        'icon' => 'fas fa-fw fa-school',
-        'role' => ['super-admin','ministere','regional-admin'],
-        'submenu' => [
-            [
-                'text' => 'Liste des centres',
-                'url'  => 'admin/centres',
-                'icon' => 'fas fa-fw fa-list',
-            ],
-            [
-                'text' => 'Ajouter un centre',
-                'url'  => 'admin/centres/create',
-                'icon' => 'fas fa-fw fa-plus-circle',
-                'role' => ['super-admin','ministere'],
+        // =======================
+        // GESTION DES CENTRES
+        // =======================
+        ['header' => 'GESTION DES CENTRES',
+            'role' => ['ministere', 'regional-admin'],
+        ],
+        [
+            'text' => 'Centres d’examen',
+            'icon' => 'fas fa-fw fa-school',
+            'role' => ['super-admin', 'ministere', 'regional-admin'],
+            'submenu' => [
+                [
+                    'text' => 'Liste des centres',
+                    'url' => 'admin/centres',
+                    'icon' => 'fas fa-fw fa-list',
+                ],
+                [
+                    'text' => 'Ajouter un centre',
+                    'url' => 'admin/centres/create',
+                    'icon' => 'fas fa-fw fa-plus-circle',
+                    'role' => ['super-admin', 'ministere'],
+                ],
             ],
         ],
-    ],
 
-    // =======================
-    // GESTION EXAMENS
-    // =======================
-    ['header' => 'GESTION DES EXAMENS',
-        'role' => ['super-admin','ministere','centre-admin']
-    ],
-    [
-        'text' => 'Examens',
-        'icon' => 'fas fa-fw fa-book',
-        'submenu' => [
-            [
-                'text' => 'Liste des examens',
-                'url'  => 'admin/exams',
-                'icon' => 'fas fa-fw fa-book-open',
-                'role' => ['super-admin','ministere','centre-admin'],
-            ],
-            [
-                'text' => 'Créer un examen',
-                'url'  => 'admin/exams/create',
-                'icon' => 'fas fa-fw fa-plus-circle',
-                'role' => ['super-admin','ministere','centre-admin'],
-            ],
-            [
-                'text' => 'Sessions d’examen',
-                'url'  => 'admin/exam_sessions',
-                'icon' => 'fas fa-fw fa-calendar-alt',
-            ],
-            [
-                'text' => 'Créer une session',
-                'url'  => 'admin/exam_sessions/create',
-                'icon' => 'fas fa-fw fa-plus',
-                'role' => ['super-admin','ministere','centre-admin'],
-            ],
-            [
-                'text' => 'Compétences',
-                'url'  => 'admin/competencies',
-                'icon' => 'fas fa-fw fa-layer-group',
-            ],
-            [
-                'text' => 'Ajouter compétence',
-                'url'  => 'admin/competencies/create',
-                'icon' => 'fas fa-fw fa-plus-circle',
-                'role' => ['super-admin','ministere','centre-admin'],
-            ],
-            [
-                'text' => 'Groupes',
-                'url'  => 'admin/groups',
-                'icon' => 'fas fa-fw fa-layer-group',
-            ],
-            [
-                'text' => 'Ajouter groupes',
-                'url'  => 'admin/groups/create',
-                'icon' => 'fas fa-fw fa-plus-circle',
-                'role' => ['super-admin','ministere','centre-admin'],
-            ],
-            [
-                'text' => 'Pondérations CCP',
-                'url'  => 'admin/ccp_weights',
-                'icon' => 'fas fa-fw fa-balance-scale',
-            ],
+        // =======================
+        // GESTION EXAMENS
+        // =======================
+        ['header' => 'GESTION DES EXAMENS',
+            'role' => ['super-admin', 'ministere', 'centre-admin'],
         ],
-        'role' => ['super-admin','ministere','centre-admin'],
-    ],
-
-    // =======================
-    // CANDIDATS
-    // =======================
-    ['header' => 'CANDIDATS'],
-    [
-        'text' => 'Candidats',
-        'icon' => 'fas fa-fw fa-users',
-        'submenu' => [
-            [
-                'text' => 'Liste des candidats',
-                'url'  => 'admin/candidates',
-                'icon' => 'fas fa-fw fa-list',
+        [
+            'text' => 'Examens',
+            'icon' => 'fas fa-fw fa-book',
+            'submenu' => [
+                [
+                    'text' => 'Liste des examens',
+                    'url' => 'admin/exams',
+                    'icon' => 'fas fa-fw fa-book-open',
+                    'role' => ['super-admin', 'ministere', 'centre-admin'],
+                ],
+                [
+                    'text' => 'Créer un examen',
+                    'url' => 'admin/exams/create',
+                    'icon' => 'fas fa-fw fa-plus-circle',
+                    'role' => ['super-admin', 'ministere', 'centre-admin'],
+                ],
+                [
+                    'text' => 'Sessions d’examen',
+                    'url' => 'admin/exam_sessions',
+                    'icon' => 'fas fa-fw fa-calendar-alt',
+                ],
+                [
+                    'text' => 'Créer une session',
+                    'url' => 'admin/exam_sessions/create',
+                    'icon' => 'fas fa-fw fa-plus',
+                    'role' => ['super-admin', 'ministere', 'centre-admin'],
+                ],
+                [
+                    'text' => 'Compétences',
+                    'url' => 'admin/competencies',
+                    'icon' => 'fas fa-fw fa-layer-group',
+                ],
+                [
+                    'text' => 'Ajouter compétence',
+                    'url' => 'admin/competencies/create',
+                    'icon' => 'fas fa-fw fa-plus-circle',
+                    'role' => ['super-admin', 'ministere', 'centre-admin'],
+                ],
+                [
+                    'text' => 'Groupes',
+                    'url' => 'admin/groups',
+                    'icon' => 'fas fa-fw fa-layer-group',
+                ],
+                [
+                    'text' => 'Ajouter groupes',
+                    'url' => 'admin/groups/create',
+                    'icon' => 'fas fa-fw fa-plus-circle',
+                    'role' => ['super-admin', 'ministere', 'centre-admin'],
+                ],
+                [
+                    'text' => 'Pondérations CCP',
+                    'url' => 'admin/ccp_weights',
+                    'icon' => 'fas fa-fw fa-balance-scale',
+                ],
             ],
-            [
-                'text' => 'Ajouter candidat',
-                'url'  => 'admin/candidates/create',
-                'icon' => 'fas fa-fw fa-user-plus',
-            ],
-            [
-                'text' => 'Documents',
-                'url'  => 'admin/candidate_documents',
-                'icon' => 'fas fa-fw fa-folder-open',
-            ],
+            'role' => ['super-admin', 'ministere', 'centre-admin'],
         ],
-        'role' => ['super-admin','centre-admin','ministere'],
-    ],
 
-    // =======================
-    // JURY & RÉSULTATS
-    // =======================
-    ['header' => 'JURY & RÉSULTATS',
-    'role' => ['jury','super-admin']
-    ],
-    [
-        'text' => 'Jury',
-        'icon' => 'fas fa-fw fa-pen',
-        'submenu' => [
-            [
-                'text' => 'Feuilles de notes',
-                'url'  => 'admin/scores',
-                'icon' => 'fas fa-fw fa-pen',
-                'role' => ['jury','super-admin'],
+        // =======================
+        // CANDIDATS
+        // =======================
+        ['header' => 'CANDIDATS'],
+        [
+            'text' => 'Candidats',
+            'icon' => 'fas fa-fw fa-users',
+            'submenu' => [
+                [
+                    'text' => 'Liste des candidats',
+                    'url' => 'admin/candidates',
+                    'icon' => 'fas fa-fw fa-list',
+                ],
+                [
+                    'text' => 'Ajouter candidat',
+                    'url' => 'admin/candidates/create',
+                    'icon' => 'fas fa-fw fa-user-plus',
+                ],
+                [
+                    'text' => 'Documents',
+                    'url' => 'admin/candidate_documents',
+                    'icon' => 'fas fa-fw fa-folder-open',
+                ],
             ],
-            [
-                'text' => 'Résultats',
-                'url'  => 'admin/results',
-                'icon' => 'fas fa-fw fa-chart-line',
-            ],
-            [
-                'text' => 'Procès-verbaux',
-                'url'  => 'admin/pv',
-                'icon' => 'fas fa-fw fa-file-alt',
-            ],
+            'role' => ['super-admin', 'ministere', 'regional-admin', 'centre-admin', 'secretaire'],
         ],
-        'role' => ['jury','ministere','regional-admin','super-admin'],
-    ],
 
-    // =======================
-    // ESPACE ÉTUDIANT
-    // =======================
-    ['header' => 'ESPACE ÉTUDIANT',
-        'role' => ['etudiant','super-admin']
-    ],
-    [
-        'text' => 'Espace étudiant',
-        'icon' => 'fas fa-fw fa-graduation-cap',
-        'role' => ['etudiant','super-admin'],
-        'submenu' => [
-            [
-                'text' => 'Mes résultats',
-                'url'  => 'etudiant/resultats',
-                'icon' => 'fas fa-fw fa-chart-bar',
+        // =======================
+        // JURY & RÉSULTATS
+        // =======================
+        ['header' => 'JURY & RÉSULTATS',
+            'role' => ['jury', 'super-admin'],
+        ],
+        [
+            'text' => 'Jury',
+            'icon' => 'fas fa-fw fa-pen',
+            'submenu' => [
+                [
+                    'text' => 'Feuilles de notes',
+                    'url' => 'admin/scores',
+                    'icon' => 'fas fa-fw fa-pen',
+                    'role' => ['jury', 'centre-admin', 'super-admin'],
+                ],
+                [
+                    'text' => 'Résultats',
+                    'url' => 'admin/results',
+                    'icon' => 'fas fa-fw fa-chart-line',
+                ],
+                [
+                    'text' => 'Procès-verbaux',
+                    'url' => 'admin/pv',
+                    'icon' => 'fas fa-fw fa-file-alt',
+                ],
             ],
-            [
-                'text' => 'Mes documents',
-                'url'  => 'etudiant/documents',
-                'icon' => 'fas fa-fw fa-file',
-            ],
+            'role' => ['jury', 'lecteur', 'centre-admin', 'ministere', 'regional-admin', 'super-admin'],
+        ],
+
+        // =======================
+        // ESPACE ÉTUDIANT
+        // =======================
+        ['header' => 'ESPACE ÉTUDIANT',
+            'role' => ['etudiant', 'super-admin'],
+        ],
+        [
+            'text' => 'Mes résultats',
+            'url' => 'admin/dashboard/student',
+            'icon' => 'fas fa-fw fa-graduation-cap',
+            'role' => ['etudiant'],
+        ],
+
+        // =======================
+        // ADMINISTRATION SYSTÈME
+        // =======================
+        ['header' => 'ADMINISTRATION & SÉCURITÉ',
+            'role' => ['super-admin'],
+        ],
+        [
+            'text' => 'Utilisateurs',
+            'url' => 'admin/users',
+            'icon' => 'fas fa-fw fa-users-cog',
+            'role' => ['super-admin'],
+        ],
+        [
+            'text' => 'Rôles',
+            'url' => 'admin/roles',
+            'icon' => 'fas fa-fw fa-user-tag',
+            'role' => ['super-admin'],
+        ],
+        [
+            'text' => 'Journal d’audit',
+            'url' => 'admin/audit',
+            'icon' => 'fas fa-fw fa-history',
+            'role' => ['super-admin', 'ministere'],
         ],
     ],
-
-    // =======================
-    // ADMINISTRATION SYSTÈME
-    // =======================
-    ['header' => 'ADMINISTRATION & SÉCURITÉ',
-        'role' => ['super-admin']
-    ],
-    [
-        'text' => 'Utilisateurs',
-        'url'  => 'admin/users',
-        'icon' => 'fas fa-fw fa-users-cog',
-        'role' => ['super-admin'],
-    ],
-    [
-        'text' => 'Rôles',
-        'url'  => 'admin/roles',
-        'icon' => 'fas fa-fw fa-user-tag',
-        'role' => ['super-admin'],
-    ],
-    [
-        'text' => 'Journal d’audit',
-        'url'  => 'admin/audit',
-        'icon' => 'fas fa-fw fa-history',
-        'role' => ['super-admin','ministere'],
-    ],
-    [
-        'text' => 'Notifications',
-        'url'  => 'admin/notifications',
-        'icon' => 'fas fa-fw fa-bell',
-        'role' => ['super-admin','ministere'],
-    ],
-],
-
-
 
     'filters' => [
-        JeroenNoten\LaravelAdminLte\Menu\Filters\GateFilter::class,
-        JeroenNoten\LaravelAdminLte\Menu\Filters\HrefFilter::class,
-        JeroenNoten\LaravelAdminLte\Menu\Filters\SearchFilter::class,
-        JeroenNoten\LaravelAdminLte\Menu\Filters\ActiveFilter::class,
-        JeroenNoten\LaravelAdminLte\Menu\Filters\ClassesFilter::class,
-        JeroenNoten\LaravelAdminLte\Menu\Filters\LangFilter::class,
-        JeroenNoten\LaravelAdminLte\Menu\Filters\DataFilter::class,
-        App\AdminLTE\Filters\RoleFilter::class,
+        GateFilter::class,
+        HrefFilter::class,
+        SearchFilter::class,
+        ActiveFilter::class,
+        ClassesFilter::class,
+        LangFilter::class,
+        DataFilter::class,
+        RoleFilter::class,
     ],
 
     'plugins' => [

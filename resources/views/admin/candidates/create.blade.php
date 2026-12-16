@@ -173,7 +173,7 @@
                     <div class="col-md-4 mb-3">
                         <label class="form-label">Statut</label>
                         <select name="status" class="form-select form-control">
-                            @foreach(['inscrit','admis','ajourné','absent'] as $status)
+                            @foreach(\App\Models\Candidate::STATUSES as $status)
                                 <option value="{{ $status }}" {{ old('status')==$status?'selected':'' }}>
                                     {{ ucfirst($status) }}
                                 </option>

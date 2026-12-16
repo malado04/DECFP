@@ -2,10 +2,11 @@
 
 namespace Database\Factories;
 
+use App\Models\Centre;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Centre>
+ * @extends Factory<Centre>
  */
 class CentreFactory extends Factory
 {
@@ -17,7 +18,11 @@ class CentreFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'code' => strtoupper(fake()->unique()->bothify('CT-###??')),
+            'name' => 'Centre '.fake()->city(),
+            'region' => fake()->randomElement(['Dakar', 'Thiès', 'Saint Louis']),
+            'contact_email' => fake()->safeEmail(),
+            'active' => true,
         ];
     }
 }

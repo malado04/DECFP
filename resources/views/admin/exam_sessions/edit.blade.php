@@ -44,8 +44,9 @@
             <div class="mb-3">
                 <label class="form-label">Type de session <span class="text-danger">*</span></label>
                 <select name="type" class="form-select form-control" required>
-                    <option value="initial" {{ old('type', $session->type) == 'initial' ? 'selected' : '' }}>Initial</option>
+                    <option value="normale" {{ old('type', $session->type) == 'normale' ? 'selected' : '' }}>Normale</option>
                     <option value="rattrapage" {{ old('type', $session->type) == 'rattrapage' ? 'selected' : '' }}>Rattrapage</option>
+                    <option value="speciale" {{ old('type', $session->type) == 'speciale' ? 'selected' : '' }}>Spéciale</option>
                 </select>
                 @error('type') <span class="text-danger small">{{ $message }}</span> @enderror
             </div>

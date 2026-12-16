@@ -9,7 +9,7 @@ class CandidateDocument extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['candidate_id','type','file_path'];
+    protected $fillable = ['candidate_id', 'code', 'type', 'file_path', 'original_name'];
 
     public function candidate()
     {

@@ -3,35 +3,36 @@
 namespace App\Exports;
 
 use App\Models\Candidate;
-use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Concerns\WithMapping;
 
-class CandidatesExport implements FromCollection, WithHeadings
+class CandidatesExport implements FromQuery, WithHeadings, WithMapping
 {
-    protected $centreId;
+    public function __construct(private int $centreId) {}
 
-    public function __construct($centreId)
+    public function query()
     {
-        $this->centreId = $centreId;
+        return Candidate::where('centre_id', $this->centreId)->with(['exam', 'examSession'])->orderBy('last_name');
     }
 
-    public function collection()
+    public function map($candidate): array
     {
-        return Candidate::where('centre_id', $this->centreId)
-            ->select('registration_number', 'first_name', 'last_name', 'sex', 'birthdate', 'national_id', 'status')
-            ->get();
+        return [
+            $candidate->registration_number,
+            $candidate->first_name,
+            $candidate->last_name,
+            $candidate->sex,
+            $candidate->birthdate?->format('d/m/Y'),
+            $candidate->national_id,
+            $candidate->exam?->title,
+            $candidate->examSession?->name,
+            $candidate->status,
+        ];
     }
 
     public function headings(): array
     {
-        return [
-            'Numéro d’inscription',
-            'Prénom',
-            'Nom',
-            'Sexe',
-            'Date de naissance',
-            'ID National',
-            'Statut',
-        ];
+        return ['N° inscription', 'Prénom', 'Nom', 'Sexe', 'Date de naissance', 'N° CNI', 'Examen', 'Session', 'Statut'];
     }
 }

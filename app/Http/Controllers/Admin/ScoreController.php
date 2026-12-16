@@ -3,251 +3,234 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\ExamSession;
-use App\Models\Score;
 use App\Models\Candidate;
 use App\Models\Competency;
+use App\Models\ExamSession;
+use App\Models\Score;
+use App\Services\ResultService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ScoreController extends Controller
 {
-    public function __construct()
+    /**
+     * Choix de la session dont on saisit les notes.
+     */
+    public function index(Request $request)
     {
-        $this->middleware('auth');
+        $sessions = ExamSession::accessibleBy($request->user())
+            ->with(['exam', 'centre'])
+            ->withCount('candidates')
+            ->orderByDesc('start_date')
+            ->paginate(25);
+
+        return view('admin.scores.sessions', compact('sessions'));
     }
-public function indexForSession(ExamSession $exam_session)
-{
-    $candidates = Candidate::where('exam_session_id', $exam_session->id)
-        ->with('centre')
-        ->orderBy('last_name')
-        ->get();
-
-    $competencies = Competency::where('exam_id', $exam_session->exam_id)->get();
-
-    $scores = Score::where('exam_session_id', $exam_session->id)
-        ->get()
-        ->groupBy(fn($s) => $s->candidate_id.'-'.$s->competency_id);
-
-    return view('admin.scores.index', compact(
-        'exam_session', 
-        'candidates', 
-        'competencies', 
-        'scores'
-    ));
-}
 
     /**
-     * Affiche les scores d’une session
+     * Feuille de notes d'une session.
      */
-    public function index(ExamSession $exam_session)
+    public function indexForSession(ExamSession $exam_session, ResultService $results)
     {
+        $this->authorizeCentre($exam_session->centre_id);
+
         $candidates = Candidate::where('exam_session_id', $exam_session->id)
             ->with('centre')
             ->orderBy('last_name')
             ->get();
 
-        $competencies = Competency::where('exam_id', $exam_session->exam_id)->get();
+        $competencies = Competency::where('exam_id', $exam_session->exam_id)->orderBy('round')->orderBy('order')->get();
 
-        // Charger les scores existants
         $scores = Score::where('exam_session_id', $exam_session->id)
             ->get()
-            ->groupBy(fn($s) => $s->candidate_id.'-'.$s->competency_id);
+            ->groupBy(fn ($s) => $s->candidate_id.'-'.$s->competency_id);
 
-        return view('admin.scores.index', compact(
-            'exam_session', 
-            'candidates', 
-            'competencies', 
-            'scores'
-        ));
+        $results = collect($results->buildPvData($exam_session))->keyBy(fn ($row) => $row['candidate']->id);
+
+        return view('admin.scores.index', compact('exam_session', 'candidates', 'competencies', 'scores', 'results'));
     }
 
     public function edit(Score $score)
-{
-    return view('admin.scores.edit', compact('score'));
-}
+    {
+        $this->authorizeCentre($score->examSession?->centre_id);
 
+        return view('admin.scores.edit', compact('score'));
+    }
 
-public function create()
-{
-    //abort(404); // ou rediriger vers indexForSession
-}
-
-    // public function update(Request $request, Score $score)
-    // {
-    //     // Validation
-    //     $request->validate([
-    //         'score' => 'required|numeric|min:0|max:20',
-    //         'status' => 'required|in:present,absent,ajourne',
-    //     ]);
-
-    //     // Mise à jour du score
-    //     $score->score = $request->score;
-    //     $score->status = $request->status;
-
-    //     // Validation par jury si bouton "Valider" cliqué
-    //     if ($request->has('validate') && !$score->validated_at) {
-    //         $score->validated_at = now();
-    //         $score->validated_by = auth()->id();
-    //     }
-
-    //     $score->save();
-
-    //     return redirect()->route('admin.exam_sessions.show', $score->session->id)
-    //                      ->with('success', 'Score mis à jour avec succès.');
-    // }
     public function update(Request $request, Score $score)
     {
-        $request->validate([
-            'score' => 'nullable|numeric|min:0|max:20',
-            'status' => 'required|in:present,absent,ajourne',
-        ]);
+        $this->authorizeCentre($score->examSession?->centre_id);
+
+        $data = $request->validate($this->scoreRules());
 
         if ($score->validated_at) {
             return back()->with('warning', 'Score déjà validé, modification impossible.');
         }
 
-        $score->update([
-            'score' => $request->score,
-            'status' => $request->status,
+        $score->fill([
+            'score' => $data['status'] === 'absent' ? null : $data['score'],
+            'status' => $data['status'],
             'entered_by' => Auth::id(),
         ]);
+
+        if ($request->boolean('validate') && $request->user()->hasAnyRole(['super-admin', 'jury'])) {
+            $this->assertComplete($score);
+            $score->validated_at = now();
+            $score->validated_by = Auth::id();
+        }
+
+        $score->save();
 
         return back()->with('success', 'Score mis à jour.');
     }
 
     /**
-     * Enregistrer ou mettre à jour un score
+     * Enregistrement en masse de la feuille de notes (les notes validées ne sont pas modifiées).
      */
-   public function store(Request $request)
-{
-    $sessionId = $request->exam_session_id;
-
-    foreach ($request->scores as $candidateId => $compScores) {
-
-        foreach ($compScores as $competencyId => $data) {
-
-            // Chercher un score existant
-            $score = Score::where('exam_session_id', $sessionId)
-                ->where('candidate_id', $candidateId)
-                ->where('competency_id', $competencyId)
-                ->first();
-
-            // 🔒 Ne pas modifier si déjà validé
-            if ($score && $score->validated_at) {
-                continue;
-            }
-
-            // Sinon : mise à jour ou création
-            Score::updateOrCreate(
-                [
-                    'exam_session_id' => $sessionId,
-                    'candidate_id' => $candidateId,
-                    'competency_id' => $competencyId,
-                ],
-                [
-                    'score' => $data['score'] ?? null,
-                    'status' => $data['status'] ?? 'present',
-                ]
-            );
-        }
-    }
-
-    return back()->with('success', 'Scores enregistrés avec succès.');
-}
-
-
-
-    /**
-     * Valider un score
-     */
-// public function validateScore(Request $request)
-// {
-//     $request->validate([
-//         'exam_session_id' => 'required|exists:exam_sessions,id',
-//         'candidate_id' => 'required|exists:candidates,id',
-//         'competency_id' => 'required|exists:competencies,id',
-//     ]);
-
-//     $score = Score::where('exam_session_id', $request->exam_session_id)
-//         ->where('candidate_id', $request->candidate_id)
-//         ->where('competency_id', $request->competency_id)
-//         ->firstOrFail();
-
-//     // Vérrouiller
-//     $score->validated_by = Auth::id();
-//     $score->validated_at = now();
-//     $score->save();
-
-//     return response()->json([
-//         'success' => true,
-//         'message' => "Score validé."
-//     ]);
-// }
-    public function validateScore(Request $request)
+    public function store(Request $request)
     {
         $request->validate([
-            'exam_session_id' => 'required',
-            'candidate_id' => 'required',
-            'competency_id' => 'required',
+            'exam_session_id' => 'required|exists:exam_sessions,id',
+            'scores' => 'required|array',
+            'scores.*.*.score' => 'nullable|numeric|min:0|max:'.config('decfp.max_score'),
+            'scores.*.*.status' => ['nullable', Rule::in(Score::STATUSES)],
         ]);
 
-        $score = Score::firstOrCreate([
-            'exam_session_id' => $request->exam_session_id,
-            'candidate_id' => $request->candidate_id,
-            'competency_id' => $request->competency_id,
+        $session = ExamSession::findOrFail($request->exam_session_id);
+        $this->authorizeCentre($session->centre_id);
+
+        $candidateIds = Candidate::where('exam_session_id', $session->id)->pluck('id')->flip();
+        $competencyIds = Competency::where('exam_id', $session->exam_id)->pluck('id')->flip();
+
+        $saved = 0;
+
+        DB::transaction(function () use ($request, $session, $candidateIds, $competencyIds, &$saved) {
+            foreach ($request->input('scores') as $candidateId => $compScores) {
+                if (! $candidateIds->has($candidateId)) {
+                    continue; // candidat d'une autre session : ignoré
+                }
+
+                foreach ($compScores as $competencyId => $data) {
+                    if (! $competencyIds->has($competencyId)) {
+                        continue;
+                    }
+
+                    $status = $data['status'] ?? 'present';
+                    $value = $data['score'] ?? null;
+
+                    $score = Score::firstOrNew([
+                        'exam_session_id' => $session->id,
+                        'candidate_id' => $candidateId,
+                        'competency_id' => $competencyId,
+                    ]);
+
+                    if ($score->validated_at) {
+                        continue;
+                    }
+                    if (! $score->exists && $value === null && $status !== 'absent') {
+                        continue; // rien saisi
+                    }
+
+                    $score->fill([
+                        'score' => $status === 'absent' ? null : $value,
+                        'status' => $status,
+                        'entered_by' => Auth::id(),
+                    ])->save();
+                    $saved++;
+                }
+            }
+        });
+
+        return back()->with('success', "$saved note(s) enregistrée(s).");
+    }
+
+    /**
+     * Validation (verrouillage) d'une note par le jury.
+     */
+    public function validateScore(Request $request)
+    {
+        $data = $request->validate([
+            'exam_session_id' => 'required|exists:exam_sessions,id',
+            'candidate_id' => 'required|exists:candidates,id',
+            'competency_id' => 'required|exists:competencies,id',
+        ] + $this->scoreRules());
+
+        $session = ExamSession::findOrFail($data['exam_session_id']);
+        $this->authorizeCentre($session->centre_id);
+        $this->assertBelongsToSession($session, $data['candidate_id'], $data['competency_id']);
+
+        $score = Score::firstOrNew([
+            'exam_session_id' => $session->id,
+            'candidate_id' => $data['candidate_id'],
+            'competency_id' => $data['competency_id'],
         ]);
 
-        // Mise à jour avant validation
-        $score->score = $request->score;
-        $score->status = $request->status ?? 'present';
+        if ($score->validated_at) {
+            return response()->json(['message' => 'Note déjà validée.'], 422);
+        }
+
+        $score->fill([
+            'score' => $data['status'] === 'absent' ? null : $data['score'],
+            'status' => $data['status'],
+            'entered_by' => $score->entered_by ?? Auth::id(),
+        ]);
+        $this->assertComplete($score);
+
         $score->validated_by = Auth::id();
         $score->validated_at = now();
         $score->save();
 
         return response()->json([
             'success' => true,
-            'validatedBy' => $score->validatedBy->name,
-            'message' => 'Score validé.'
+            'validatedBy' => $request->user()->name,
+            'message' => 'Score validé.',
         ]);
     }
 
+    /**
+     * Déverrouillage d'une note validée (permission unlock-scores).
+     */
+    public function unlockScore(Request $request)
+    {
+        $data = $request->validate([
+            'exam_session_id' => 'required|exists:exam_sessions,id',
+            'candidate_id' => 'required|exists:candidates,id',
+            'competency_id' => 'required|exists:competencies,id',
+        ]);
 
-public function unlockScore(Request $request)
-{
-    $score = Score::where('exam_session_id', $request->exam_session_id)
-        ->where('candidate_id', $request->candidate_id)
-        ->where('competency_id', $request->competency_id)
-        ->firstOrFail();
+        $score = Score::where($data)->firstOrFail();
+        $this->authorizeCentre($score->examSession?->centre_id);
 
-    $score->validated_by = null;
-    $score->validated_at = null;
-    $score->save();
+        $score->update(['validated_by' => null, 'validated_at' => null]);
 
-    return response()->json(['success' => true]);
-}
+        return response()->json(['success' => true]);
+    }
 
+    private function scoreRules(): array
+    {
+        return [
+            'score' => 'nullable|required_unless:status,absent|numeric|min:0|max:'.config('decfp.max_score'),
+            'status' => ['required', Rule::in(Score::STATUSES)],
+        ];
+    }
 
-    public function show(ExamSession $exam_session)
-{
-    $candidates = Candidate::where('exam_session_id', $exam_session->id)
-        ->with('centre')
-        ->orderBy('last_name')
-        ->get();
+    private function assertComplete(Score $score): void
+    {
+        if ($score->status !== 'absent' && $score->score === null) {
+            throw ValidationException::withMessages(['score' => 'Saisissez la note avant de la valider.']);
+        }
+    }
 
-    $competencies = Competency::where('exam_id', $exam_session->exam_id)->get();
+    private function assertBelongsToSession(ExamSession $session, $candidateId, $competencyId): void
+    {
+        $ok = Candidate::whereKey($candidateId)->where('exam_session_id', $session->id)->exists()
+            && Competency::whereKey($competencyId)->where('exam_id', $session->exam_id)->exists();
 
-    // Charger les scores existants
-    $scores = Score::where('exam_session_id', $exam_session->id)
-        ->get()
-        ->groupBy(fn($s) => $s->candidate_id.'-'.$s->competency_id);
-
-    return view('admin.scores.show', compact(
-        'exam_session', 
-        'candidates', 
-        'competencies', 
-        'scores'
-    ));
-}
-
+        if (! $ok) {
+            throw ValidationException::withMessages(['candidate_id' => "Le candidat ou la compétence n'appartient pas à cette session."]);
+        }
+    }
 }

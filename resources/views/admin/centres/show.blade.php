@@ -48,29 +48,21 @@
                     <td>{{ $exam->description ?? '—' }}</td>
                     <td class="d-flex gap-1">
                         {{-- Bouton Voir --}}
-                        @if(auth()->user()->hasRole('super-admin'))
+                        @hasanyrole('super-admin|ministere|centre-admin')
                             <a href="{{ route('admin.exams.show', $exam) }}" class="btn btn-info btn-sm">
-                                <i class="fas fa-eye me-1"></i> 
+                                <i class="fas fa-eye me-1"></i>
                             </a>
-                        @elseif(auth()->user()->hasRole('centre-admin'))
-                            <a href="{{ route('centre.exams.show', $exam) }}" class="btn btn-info btn-sm">
-                                <i class="fas fa-eye me-1"></i> 
-                            </a>
-                        @elseif(auth()->user()->hasRole('jury'))
-                            <a href="{{ route('jury.exam-sessions.show', $exam->session ?? $exam) }}" class="btn btn-info btn-sm">
-                                <i class="fas fa-eye me-1"></i> 
-                            </a>
-                        @endif
+                        @endhasanyrole
 
                         {{-- Bouton Modifier --}}
-                        @can('update', $exam)
+                        @hasanyrole('super-admin|ministere|centre-admin')
                             <a href="{{ route('admin.exams.edit', $exam) }}" class="btn btn-warning btn-sm">
                                 <i class="fas fa-edit me-1"></i> Modifier
                             </a>
-                        @endcan
+                        @endhasanyrole
 
                         {{-- Bouton Supprimer --}}
-                        @can('delete', $exam)
+                        @hasanyrole('super-admin|ministere')
                             <form action="{{ route('admin.exams.destroy', $exam) }}" method="POST" class="d-inline"
                                   onsubmit="return confirm('Confirmer la suppression de cet examen ?');">
                                 @csrf
@@ -79,7 +71,7 @@
                                     <i class="fas fa-trash-alt me-1"></i> Supprimer
                                 </button>
                             </form>
-                        @endcan
+                        @endhasanyrole
                     </td>
                 </tr>
                 @endforeach

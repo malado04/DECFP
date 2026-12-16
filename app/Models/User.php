@@ -2,15 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable, HasRoles;
+    use Auditable, HasFactory, HasRoles, Notifiable;
 
     // ------------------------------
     // ATTRIBUTS
@@ -123,27 +124,80 @@ class User extends Authenticatable
     // ------------------------------
     public function adminlte_image(): string
     {
-        return $this->profile_photo_path ? asset('storage/' . $this->profile_photo_path) : asset('images/logo.png');
+        return $this->profile_photo_path ? asset('storage/'.$this->profile_photo_path) : asset('images/logo.png');
     }
 
     public function adminlte_desc(): string
     {
-        return match($this->role) {
-            'super-admin'     => 'Super Administrateur',
-            'ministere'       => 'Ministère',
-            'regional-admin'  => 'Administrateur Régional',
-            'centre-admin'    => 'Administrateur de Centre',
-            'jury'            => 'Jury',
-            'etudiant'        => 'Étudiant',
-            'secretaire'      => 'Secrétaire',
-            'lecteur'         => 'Lecteur',
-            default           => 'Utilisateur',
+        return match ($this->primaryRole()) {
+            'super-admin' => 'Super Administrateur',
+            'ministere' => 'Ministère',
+            'regional-admin' => 'Administrateur Régional',
+            'centre-admin' => 'Administrateur de Centre',
+            'jury' => 'Jury',
+            'etudiant' => 'Étudiant',
+            'secretaire' => 'Secrétaire',
+            'lecteur' => 'Lecteur',
+            default => 'Utilisateur',
         };
     }
 
     public function adminlte_profile_url(): string
     {
-        return route('users.edit', $this->id);
+        return route('profile.edit');
+    }
+
+    // ------------------------------
+    // CLOISONNEMENT PAR CENTRE
+    // ------------------------------
+
+    /** Rôles qui voient l'ensemble des centres. */
+    public const GLOBAL_ROLES = ['super-admin', 'ministere'];
+
+    /** Rôle principal (Spatie), utilisé pour l'affichage et la redirection. */
+    public function primaryRole(): ?string
+    {
+        return $this->getRoleNames()->first() ?? $this->role;
+    }
+
+    /**
+     * Identifiants des centres accessibles, ou null si l'utilisateur voit tout.
+     */
+    public function accessibleCentreIds(): ?array
+    {
+        if ($this->hasAnyRole(self::GLOBAL_ROLES)) {
+            return null;
+        }
+
+        if ($this->hasRole('regional-admin')) {
+            $region = $this->centre?->region;
+
+            return $region
+                ? Centre::where('region', $region)->pluck('id')->all()
+                : [];
+        }
+
+        return $this->centre_id ? [$this->centre_id] : [];
+    }
+
+    public function canAccessCentre($centreId): bool
+    {
+        $ids = $this->accessibleCentreIds();
+
+        return $ids === null || in_array((int) $centreId, array_map('intval', $ids), true);
+    }
+
+    /** Route du tableau de bord adapté au rôle. */
+    public function dashboardRoute(): string
+    {
+        return match (true) {
+            $this->hasRole('super-admin') => 'admin.dashboard.admin',
+            $this->hasRole('ministere') => 'admin.dashboard.ministere',
+            $this->hasRole('regional-admin') => 'admin.dashboard.region',
+            $this->hasAnyRole(['centre-admin', 'secretaire']) => 'admin.dashboard.centre',
+            $this->hasAnyRole(['jury', 'lecteur']) => 'admin.dashboard.jury',
+            default => 'admin.dashboard.student',
+        };
     }
 
     // ------------------------------

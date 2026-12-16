@@ -45,10 +45,11 @@
             {{-- Type --}}
             <div class="mb-3">
                 <label class="form-label">Type de session</label>
-                <select name="type" class="form-control form-select">
+                <select name="type" class="form-control form-select" required>
                     <option value="">-- Choisir --</option>
-                    <option value="normale" {{ old('type')=='normal' ? 'selected' : '' }}>Normale</option>
+                    <option value="normale" {{ old('type')=='normale' ? 'selected' : '' }}>Normale</option>
                     <option value="rattrapage" {{ old('type')=='rattrapage' ? 'selected' : '' }}>Rattrapage</option>
+                    <option value="speciale" {{ old('type')=='speciale' ? 'selected' : '' }}>Spéciale</option>
                 </select>
                 @error('type') <span class="text-danger small">{{ $message }}</span> @enderror
             </div>
